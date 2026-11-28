@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       onepassword-enabled:
-        description: Resolve Compose references from REPO_RENOVATE_ONEPASSWORD_REFERENCES before generating .env
+        description: Resolve Compose references from REPO_ONEPASSWORD_REFERENCES before generating .env
         type: boolean
         default: false
       onepassword-token-secret:
@@ -210,7 +210,7 @@ jobs:
         if: inputs.onepassword-enabled
         shell: bash
         env:
-          REPO_RENOVATE_ONEPASSWORD_REFERENCES: ${{ vars.REPO_RENOVATE_ONEPASSWORD_REFERENCES }}
+          REPO_ONEPASSWORD_REFERENCES: ${{ vars.REPO_ONEPASSWORD_REFERENCES }}
           SERVICE_ACCOUNT_TOKEN: ${{ secrets[inputs.onepassword-token-secret] }}
         run: |
           python3 - <<'PYCODE'
@@ -220,7 +220,7 @@ jobs:
 
           if not os.environ['SERVICE_ACCOUNT_TOKEN']:
               raise SystemExit('1Password is enabled but the selected service account token secret is missing')
-          setting = 'REPO_RENOVATE_ONEPASSWORD_REFERENCES'
+          setting = 'REPO_ONEPASSWORD_REFERENCES'
           try:
               mapping = json.loads(os.environ[setting] or '{}')
           except json.JSONDecodeError:
@@ -273,7 +273,7 @@ jobs:
               references = json.loads(os.environ['ONEPASSWORD_REFERENCES'])
               for key, value in values.items():
                   if value.startswith('op://') and key not in references:
-                      raise SystemExit('Move the Compose reference for ' + key + ' to REPO_RENOVATE_ONEPASSWORD_REFERENCES')
+                      raise SystemExit('Move the Compose reference for ' + key + ' to REPO_ONEPASSWORD_REFERENCES')
               for key, reference in references.items():
                   if key not in os.environ or os.environ[key] == reference:
                       raise SystemExit('1Password did not resolve Compose variable: ' + key)

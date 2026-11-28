@@ -232,7 +232,7 @@ class DeploymentTests(unittest.TestCase):
         )
 
     def test_onepassword_reference_selection_and_token_validation(self):
-        setting = "REPO_RENOVATE_ONEPASSWORD_REFERENCES"
+        setting = "REPO_ONEPASSWORD_REFERENCES"
         env = {
             setting: json.dumps({
                 "DC_PASSWORD": "op://vault/item/password",

@@ -12,7 +12,7 @@ configuration. The deployment `.env` contains only `DC_*` values and the three
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `onepassword-enabled` (deploy) | `false` | Resolve Compose references from `REPO_RENOVATE_ONEPASSWORD_REFERENCES` before generating `.env`. |
+| `onepassword-enabled` (deploy) | `false` | Resolve Compose references from `REPO_ONEPASSWORD_REFERENCES` before generating `.env`. |
 | `onepassword-token-secret` (deploy) | `ONEPASSWORD_SERVICE_ACCOUNT_TOKEN` | Name of the inherited secret holding the service account token. |
 | `project-directory` | empty | Full deployment path; otherwise `ACTIVE_PROJECT_DIR/<repo>` or `/home/<DEPLOY_USERNAME>/<repo>`. |
 | `data-directory` | empty | Full data path; otherwise `ACTIVE_PROJECT_DATA_DIR/<repo>` or `PROJECT_DATA_DIR/<repo>`. |
@@ -81,7 +81,7 @@ the organisation defaults already describe the existing paths.
 
 ## Optional 1Password secrets
 
-Set the caller's repository Actions variable `REPO_RENOVATE_ONEPASSWORD_REFERENCES` to a JSON map of Compose environment names to 1Password field references.
+Set the caller's repository Actions variable `REPO_ONEPASSWORD_REFERENCES` to a JSON map of Compose environment names to 1Password field references.
 
 ```json
 {"DC_DATABASE_PASSWORD":"op://deployment-vault/database/password"}
