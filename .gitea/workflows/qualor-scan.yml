@@ -86,13 +86,13 @@ jobs:
 
       - name: Configure 1Password for Qualor
         if: steps.qualor-reference.outcome == 'success'
-        uses: https://github.com/1password/load-secrets-action/configure@v5.0.1
+        uses: https://github.com/1password/load-secrets-action/configure@v5.0.2
         with:
           service-account-token: ${{ secrets.ONEPASSWORD_SERVICE_ACCOUNT_TOKEN }}
 
       - name: Load Qualor project token
         if: steps.qualor-reference.outcome == 'success'
-        uses: https://github.com/1password/load-secrets-action@v5.0.1
+        uses: https://github.com/1password/load-secrets-action@v5.0.2
         with:
           export-env: true
         env:

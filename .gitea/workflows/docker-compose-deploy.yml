@@ -239,13 +239,13 @@ jobs:
 
       - name: "[ON RUNNER] Configure 1Password"
         if: inputs.onepassword-enabled && steps.onepassword.outputs.references != '{}'
-        uses: https://github.com/1password/load-secrets-action/configure@v5.0.1
+        uses: https://github.com/1password/load-secrets-action/configure@v5.0.2
         with:
           service-account-token: ${{ secrets[inputs.onepassword-token-secret] }}
 
       - name: "[ON RUNNER] Load Compose secrets from 1Password"
         if: inputs.onepassword-enabled && steps.onepassword.outputs.references != '{}'
-        uses: https://github.com/1password/load-secrets-action@v5.0.1
+        uses: https://github.com/1password/load-secrets-action@v5.0.2
         with:
           export-env: true
         # Gitea evaluates env even when the step's if condition is false.
