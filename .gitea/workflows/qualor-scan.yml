@@ -1,3 +1,4 @@
+# GENERATED FILE: Do not modify directly. Edit the canonical file under workflows/ and run scripts/sync-workflows.py.
 name: Qualor scan
 
 on:
