@@ -59,9 +59,9 @@ Example DS1 deployment caller:
 ```yaml
 jobs:
   deploy:
-    uses: actions/gha-workflows/.gitea/workflows/docker-compose-deploy.yml@main
+    uses: repos/actions-workflows/.gitea/workflows/docker-compose-deploy.yml@main
     with:
-      data-directory: ${{ vars.ACTIVE_PROJECT_DATA_DIR }}/${{ github.event.repository.name }}
+      data-directory: ${{ vars.ACTIVE_PROJECT_DATA_DIR }}/${{ gitea.event.repository.name }}
       source-files: ./compose.yaml,./app.py,./.env
       force-recreate: true
       remove-orphans: true
@@ -92,7 +92,7 @@ Enable loading in the caller:
 ```yaml
 jobs:
   deploy:
-    uses: actions/gha-workflows/.gitea/workflows/docker-compose-deploy.yml@main
+    uses: repos/actions-workflows/.gitea/workflows/docker-compose-deploy.yml@main
     with:
       onepassword-enabled: true
       # Optional: select another inherited token secret by name.
@@ -105,8 +105,8 @@ The token must grant read access to the referenced vaults. With `secrets: inheri
 the override selects any inherited secret; callers passing secrets explicitly
 can instead map their token to `ONEPASSWORD_SERVICE_ACCOUNT_TOKEN`.
 
-The workflow uses `1password/load-secrets-action/configure@v5.0.1` and
-`1password/load-secrets-action@v5.0.1` from GitHub. These actions require a runner
+The workflow uses `1password/load-secrets-action/configure@v5.0.2` and
+`1password/load-secrets-action@v5.0.2` from GitHub. These actions require a runner
 that supports Node.js 24. See the
 [1Password action documentation](https://www.1password.dev/ci-cd/github-actions).
 Compose reads only `DC_*` entries in the mapping. Their resolved values take

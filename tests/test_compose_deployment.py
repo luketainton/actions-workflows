@@ -326,7 +326,7 @@ class DeploymentTests(unittest.TestCase):
         approval_step = workflow[approval:deploy]
         self.assertIn("inputs.approval-required && !inputs.dry-run", approval_step)
         self.assertIn("fail-on-denial: true", approval_step)
-        self.assertIn("GITHUB_API_URL: ${{ github.api_url }}", approval_step)
+        self.assertIn("GITHUB_API_URL: ${{ gitea.api_url }}", approval_step)
         self.assertIn("approval-required:\n", workflow)
         self.assertIn(
             "default: false",

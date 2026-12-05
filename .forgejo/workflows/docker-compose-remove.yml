@@ -52,7 +52,7 @@ jobs:
         id: project
         shell: bash
         env:
-          PROJECT_NAME: ${{ github.event.repository.name }}
+          PROJECT_NAME: ${{ forgejo.event.repository.name }}
           PROJECT_DIRECTORY: ${{ inputs.project-directory }}
           PROJECT_ROOT: ${{ vars.ACTIVE_PROJECT_DIR }}
           DATA_DIRECTORY: ${{ inputs.data-directory }}
@@ -126,8 +126,8 @@ jobs:
           PUSHOVER_USER_TOKEN: ${{ secrets.PUSHOVER_USER_TOKEN }}
         with:
           title: 'Stack Removal Started'
-          message: 'Stack removal: ${{ github.repository }}'
-          url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}'
+          message: 'Stack removal: ${{ forgejo.repository }}'
+          url: '${{ forgejo.server_url }}/${{ forgejo.repository }}/actions/runs/${{ forgejo.run_number }}'
           url_title: View Logs
           priority: normal
           ttl: 300
@@ -151,8 +151,8 @@ jobs:
           PUSHOVER_USER_TOKEN: ${{ secrets.PUSHOVER_USER_TOKEN }}
         with:
           title: 'Stack Removal ${{ job.status }}'
-          message: 'Stack removal: ${{ github.repository }}'
-          url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}'
+          message: 'Stack removal: ${{ forgejo.repository }}'
+          url: '${{ forgejo.server_url }}/${{ forgejo.repository }}/actions/runs/${{ forgejo.run_number }}'
           url_title: View Logs
           priority: normal
           ttl: 300

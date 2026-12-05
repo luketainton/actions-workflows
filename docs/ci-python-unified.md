@@ -1,13 +1,14 @@
 # Unified Python CI
 
-`ci-python-unified.yml` is a reusable workflow for Python projects. It defaults
-to Python 3.14 and accepts a JSON array through `python-versions` for a version
-matrix.
+`ci-python-unified.yml` is a reusable workflow for Python projects. It runs one Python version per call. The GitHub variant defaults to Python 3.14;
+the Gitea variant defaults to Python 3.15. Both default to the `uv` package
+manager. Use a caller matrix with `python-version` to test multiple versions.
+There is no Forgejo-specific Python CI source.
 
 The selected project's development dependency group should contain the CI
 tools `ruff`, `pytest`, `pytest-cov`, and `coverage`. When `security-scan` is
 enabled, the workflow adds `pip-audit` to that group with the selected package
-manager before installing it. Set `pyrefly: true` to add Pyrefly through the
+manager before installing it. On GitHub, set `pyrefly: true` to add Pyrefly through the
 selected package manager and run `pyrefly check`. The `pyrefly` input defaults
 to `false`.
 
@@ -16,19 +17,18 @@ Example caller:
 ```yaml
 jobs:
   ci:
-    uses: actions/gha-workflows/.github/workflows/ci-python-unified.yml@main
+    uses: repos/actions-workflows/.github/workflows/ci-python-unified.yml@main
     with:
       package-manager: uv
-      python-versions: '["3.13", "3.14"]'
+      python-version: '3.14'
       docker-enabled: true
-      sonarqube: false
       security-scan: true
       pyrefly: true
 ```
 
 For Poetry, use a `dev` dependency group. For uv, use dev dependencies (for
 example, `uv add --dev ruff pytest pytest-cov coverage`). Pip projects should
-provide a `[dev]` extra or a `requirements-dev.txt` file. When Pyrefly is
+provide a `[dev]` extra or a `requirements-dev.txt` file. On GitHub, when Pyrefly is
 enabled, the workflow installs it with `python -m pip install pyrefly` for pip
 projects and runs it in the selected environment. Poetry and uv projects can
 add Pyrefly to their dev group with `poetry add --group dev pyrefly` or
@@ -45,7 +45,7 @@ Set `qualor-project-key` if the project uses a custom key.
 ```yaml
 jobs:
   ci:
-    uses: actions/gha-workflows/.gitea/workflows/ci-python-unified.yml@main
+    uses: repos/actions-workflows/.gitea/workflows/ci-python-unified.yml@main
     with:
       qualor-enabled: true
     secrets:
@@ -77,7 +77,7 @@ Call the Gitea workflow from a project using any language:
 ```yaml
 jobs:
   qualor:
-    uses: actions/gha-workflows/.gitea/workflows/qualor-scan.yml@main
+    uses: repos/actions-workflows/.gitea/workflows/qualor-scan.yml@main
     secrets:
       ONEPASSWORD_SERVICE_ACCOUNT_TOKEN: ${{ secrets.ONEPASSWORD_SERVICE_ACCOUNT_TOKEN }}
 ```
@@ -90,3 +90,12 @@ The report defaults to `coverage.xml` at the artifact root; set
 `coverage-file` to a different path within the artifact if needed. Without
 an artifact, the scan runs without a coverage argument. Tag scans record
 dependency versions and do not use coverage.
+
+## OpenSpec validation
+
+Both platform variants inspect pull request changes and validate applicable
+OpenSpec changes before the Python checks. The scripts are embedded in the
+workflow sources; the authoritative requirements live in
+[`openspec/specs/openspec-pr-validation/spec.md`](../openspec/specs/openspec-pr-validation/spec.md).
+See [`openspec/specs/python-unified-ci/spec.md`](../openspec/specs/python-unified-ci/spec.md)
+for the Python CI requirements.

@@ -48,7 +48,7 @@ jobs:
       - name: Set server URL
         id: set_srvurl
         run: |
-          SRVURL=$(echo "${{ gitea.server_url }}" | sed 's/https:\/\/\(.*\)/\1/')
+          SRVURL=$(echo "${{ github.server_url }}" | sed 's/https:\/\/\(.*\)/\1/')
           echo "srvurl=$SRVURL" >> "$GITEA_OUTPUT"
 
       - name: Get next version
@@ -56,7 +56,7 @@ jobs:
         id: get_next_version
         with:
           git-url: ${{ steps.set_srvurl.outputs.srvurl }}
-          github-token: ${{ gitea.token }}
+          github-token: ${{ github.token }}
           preset: "conventionalcommits"
           # preset: "angular"  # This is the default
           skip-commit: true

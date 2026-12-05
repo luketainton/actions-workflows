@@ -41,7 +41,7 @@ jobs:
         id: split
         run: echo "repo=${REPO##*/}" >> "$GITEA_OUTPUT"
         env:
-          REPO: ${{ gitea.repository }}
+          REPO: ${{ github.repository }}
 
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -73,7 +73,7 @@ jobs:
           tags: type=semver,pattern=v{{version}},value=${{ inputs.release }}
           images: |
             ghcr.io/${{ inputs.ghcr_username }}/${{ steps.split.outputs.repo }}
-            ${{ inputs.registry }}/${{ gitea.repository }}
+            ${{ inputs.registry }}/${{ github.repository }}
 
       - name: Print metadata
         run: |

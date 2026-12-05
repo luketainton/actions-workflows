@@ -29,11 +29,11 @@ jobs:
   scan:
     name: Qualor scan
     if: >-
-      ${{ (github.event_name == 'pull_request' &&
-           github.event.pull_request.head.repo.full_name == github.repository) ||
-          ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-           (startsWith(github.ref, 'refs/heads/') ||
-            startsWith(github.ref, 'refs/tags/'))) }}
+      ${{ (gitea.event_name == 'pull_request' &&
+           gitea.event.pull_request.head.repo.full_name == gitea.repository) ||
+          ((gitea.event_name == 'push' || gitea.event_name == 'workflow_dispatch') &&
+           (startsWith(gitea.ref, 'refs/heads/') ||
+            startsWith(gitea.ref, 'refs/tags/'))) }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source for Qualor
@@ -42,7 +42,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ gitea.event.pull_request.head.sha || gitea.sha }}
           path: .qualor-scan
 
       - name: Download coverage artifact
@@ -104,11 +104,11 @@ jobs:
         uses: docker://qualor/scanner:0.18.1
         env:
           QUALOR_URL: ${{ inputs.qualor-url }}
-          QUALOR_PROJECT_KEY: ${{ inputs.qualor-project-key || github.repository }}
-          SCAN_BRANCH: ${{ github.head_ref || github.ref_name }}
-          SCAN_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_TARGET: ${{ github.base_ref }}
+          QUALOR_PROJECT_KEY: ${{ inputs.qualor-project-key || gitea.repository }}
+          SCAN_BRANCH: ${{ gitea.head_ref || gitea.ref_name }}
+          SCAN_TAG: ${{ startsWith(gitea.ref, 'refs/tags/') && gitea.ref_name || '' }}
+          PR_NUMBER: ${{ gitea.event.pull_request.number }}
+          PR_TARGET: ${{ gitea.base_ref }}
           COVERAGE_ARTIFACT: ${{ inputs.coverage-artifact }}
           COVERAGE_FILE: ${{ inputs.coverage-file }}
         with:

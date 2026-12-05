@@ -42,7 +42,7 @@ on:
         required: false
 
 concurrency:
-  group: unified-python-ci-${{ github.workflow }}-${{ github.ref }}
+  group: unified-python-ci-${{ gitea.workflow }}-${{ gitea.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,7 +59,7 @@ jobs:
         id: openspec-changes
         shell: bash
         env:
-          EVENT_PATH: ${{ github.event_path }}
+          EVENT_PATH: ${{ gitea.event_path }}
         run: |
           python3 - <<'PYCODE'
           import json
@@ -106,7 +106,7 @@ jobs:
         if: steps.openspec-changes.outputs.changed == 'true'
         shell: bash
         env:
-          EVENT_PATH: ${{ github.event_path }}
+          EVENT_PATH: ${{ gitea.event_path }}
         run: |
           python3 - <<'PYCODE'
           import json

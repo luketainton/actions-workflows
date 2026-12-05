@@ -19,7 +19,7 @@ name: Validate Compose
 on: [push, pull_request]
 jobs:
   validate:
-    uses: actions/gha-workflows/.gitea/workflows/docker-compose-validate.yml@main
+    uses: repos/actions-workflows/.gitea/workflows/docker-compose-validate.yml@main
     with:
       runtime: docker
       legacy: false

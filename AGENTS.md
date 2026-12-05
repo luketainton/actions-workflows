@@ -27,3 +27,9 @@ Each canonical `.yaml` source is generated in both `.yaml` and `.yml` form for c
 3. Run `python3 scripts/sync-workflows.py` to regenerate all platform copies.
 4. Review the generated diff and confirm both extensions contain the same workflow body and warning header.
 5. Update documentation or tests that refer to workflow paths when their examples need to reflect a new canonical or generated location.
+
+## Documentation
+
+- Start with `docs/README.md` to find the relevant workflow and maintenance guides.
+- Read the relevant guide and canonical workflow before changing or using a workflow; consult `openspec/specs/` when working on a documented capability.
+- Update the affected documentation when workflow behavior, inputs, generated paths, or maintenance procedures change.

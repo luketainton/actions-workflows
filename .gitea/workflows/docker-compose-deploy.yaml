@@ -106,7 +106,7 @@ jobs:
         id: project
         shell: bash
         env:
-          PROJECT_NAME: ${{ github.event.repository.name }}
+          PROJECT_NAME: ${{ gitea.event.repository.name }}
           PROJECT_DIRECTORY: ${{ inputs.project-directory }}
           PROJECT_ROOT: ${{ vars.ACTIVE_PROJECT_DIR }}
           DATA_DIRECTORY: ${{ inputs.data-directory }}
@@ -197,8 +197,8 @@ jobs:
           PUSHOVER_USER_TOKEN: ${{ secrets.PUSHOVER_USER_TOKEN }}
         with:
           title: 'Stack Deployment Started'
-          message: 'Stack deployment: ${{ github.repository }}'
-          url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}'
+          message: 'Stack deployment: ${{ gitea.repository }}'
+          url: '${{ gitea.server_url }}/${{ gitea.repository }}/actions/runs/${{ gitea.run_number }}'
           url_title: View Logs
           priority: normal
           ttl: 300
@@ -344,10 +344,10 @@ jobs:
         timeout-minutes: 60
         uses: trstringer/manual-approval@v1.13.1
         env:
-          GITHUB_API_URL: ${{ github.api_url }}
-          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_API_URL: ${{ gitea.api_url }}
+          GITHUB_SERVER_URL: ${{ gitea.server_url }}
         with:
-          secret: ${{ github.token }}
+          secret: ${{ gitea.token }}
           approvers: ${{ inputs.approval-approvers }}
           minimum-approvals: 1
           issue-title: ${{ inputs.approval-title }}
@@ -375,8 +375,8 @@ jobs:
           PUSHOVER_USER_TOKEN: ${{ secrets.PUSHOVER_USER_TOKEN }}
         with:
           title: 'Stack Deployment ${{ job.status }}'
-          message: 'Stack deployment: ${{ github.repository }}'
-          url: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}'
+          message: 'Stack deployment: ${{ gitea.repository }}'
+          url: '${{ gitea.server_url }}/${{ gitea.repository }}/actions/runs/${{ gitea.run_number }}'
           url_title: View Logs
           priority: normal
           ttl: 300
