@@ -12,7 +12,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW_DIRS = (ROOT / ".github/workflows", ROOT / ".gitea/workflows")
+WORKFLOW_DIRS = (ROOT / ".github/workflows", ROOT / ".gitea/workflows", ROOT / ".forgejo/workflows")
 STEP_NAMES = (
     "Detect OpenSpec-managed PR changes",
     "Validate OpenSpec PR changes",
@@ -85,8 +85,8 @@ class OpenSpecWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.workflows = workflow_files()
-        if len(cls.workflows) != 13:
-            raise AssertionError(f"expected 13 enabled CI workflows, found {len(cls.workflows)}")
+        if len(cls.workflows) != 6:
+            raise AssertionError(f"expected 6 enabled CI workflows, found {len(cls.workflows)}")
         cls.scripts = {
             path: tuple(extract_script(path, step) for step in STEP_NAMES)
             for path in cls.workflows

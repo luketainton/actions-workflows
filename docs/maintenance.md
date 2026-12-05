@@ -17,9 +17,7 @@ python3 -m unittest discover -s tests
 `test_sync_workflows.py` checks platform context rewriting and generated copies;
 `test_compose_deployment.py` checks deployment and removal helpers; and
 `test_openspec_ci.py` checks the inline OpenSpec validation scripts. Compose
-round-trip coverage requires a Compose CLI. The OpenSpec test currently expects
-13 enabled CI workflow files while the generated layout has four, so its setup
-fails until that expectation is reconciled. Run individual suites with
+round-trip coverage requires a Compose CLI. Run individual suites with
 `python3 -m unittest discover -s tests -p 'test_sync_workflows.py'` (substitute
 the appropriate filename).
 

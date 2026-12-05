@@ -18,9 +18,9 @@ access, and credentials must also match the selected workflow.
 | `build-push-docker`, `build-push-attest-docker` | [Images and releases](images-and-releases.md) | Build, publish, and optionally attest container images. |
 | `changelog`, `release-with-tag`, `create-release`, `create-release-preexisting-tag`, `conventional-commit` | [Images and releases](images-and-releases.md) | Validate commit text, calculate versions, and create releases. |
 
-The available files differ by platform: GitHub and Gitea have platform-specific
-Python CI and release creation variants. Forgejo has no such variants and gets
-only the shared workflows. The presence of a shared file in a platform directory
+The available files differ by platform: GitHub has a platform-specific Python CI
+variant; Gitea and Forgejo use the shared version. GitHub and Gitea have
+platform-specific release creation variants. The presence of a shared file in a platform directory
 does not guarantee that every referenced action, shell environment variable, or
 external service supports that platform. Check the workflow source and the
 relevant guide before calling it.

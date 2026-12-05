@@ -15,6 +15,7 @@ class PlatformContextTests(unittest.TestCase):
 value: ${{ github.event.pull_request.title || gitea['event'] || forgejo.repository }}
 if: ${{ github.event_name == 'github.event' && contains('it''s gitea.token }}', github.ref) }}
 property: ${{ inputs.github.value }}
+    uses: ./.forgejo/workflows/qualor-scan.yml
 """
         for platform in sync.TARGETS:
             with self.subTest(platform=platform):
@@ -24,6 +25,7 @@ property: ${{ inputs.github.value }}
                 self.assertIn("contains('it''s gitea.token }}'", result)
                 self.assertIn("inputs.github.value", result)
                 self.assertIn("https://github.com/example/action", result)
+                self.assertIn(f"uses: ./.{platform}/workflows/qualor-scan.yml", result)
 
     def test_generated_files_match_sources(self):
         for platform, target in sync.TARGETS.items():

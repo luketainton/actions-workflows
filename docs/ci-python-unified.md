@@ -1,9 +1,8 @@
 # Unified Python CI
 
 `ci-python-unified.yml` is a reusable workflow for Python projects. It runs one Python version per call. The GitHub variant defaults to Python 3.14;
-the Gitea variant defaults to Python 3.15. Both default to the `uv` package
-manager. Use a caller matrix with `python-version` to test multiple versions.
-There is no Forgejo-specific Python CI source.
+the Gitea and Forgejo variants default to Python 3.15. All default to the `uv`
+package manager. Use a caller matrix with `python-version` to test multiple versions.
 
 The selected project's development dependency group should contain the CI
 tools `ruff`, `pytest`, `pytest-cov`, and `coverage`. When `security-scan` is
@@ -34,7 +33,7 @@ projects and runs it in the selected environment. Poetry and uv projects can
 add Pyrefly to their dev group with `poetry add --group dev pyrefly` or
 `uv add --dev pyrefly`; the workflow adds it automatically when enabled.
 
-## Optional Qualor scan on Gitea
+## Optional Qualor scan on Gitea and Forgejo
 
 The workflow reads the `QUALOR_TOKEN` entry in the instance-wide
 `GLOBAL_ONEPASSWORD_REFERENCES` Actions variable. Store an `op://` reference
@@ -52,6 +51,7 @@ jobs:
       ONEPASSWORD_SERVICE_ACCOUNT_TOKEN: ${{ secrets.ONEPASSWORD_SERVICE_ACCOUNT_TOKEN }}
 ```
 
+For Forgejo, use `.forgejo/workflows/ci-python-unified.yml` in the caller.
 Use a 1Password service account with read access to the referenced item.
 When migrating a caller that passes `QUALOR_TOKEN`, remove that secret from
 the workflow call.
@@ -93,7 +93,7 @@ dependency versions and do not use coverage.
 
 ## OpenSpec validation
 
-Both platform variants inspect pull request changes and validate applicable
+All platform variants inspect pull request changes and validate applicable
 OpenSpec changes before the Python checks. The scripts are embedded in the
 workflow sources; the authoritative requirements live in
 [`openspec/specs/openspec-pr-validation/spec.md`](../openspec/specs/openspec-pr-validation/spec.md).

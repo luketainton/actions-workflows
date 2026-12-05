@@ -1,3 +1,4 @@
+# GENERATED FILE: Do not modify directly. Edit the canonical file under workflows/ and run scripts/sync-workflows.py.
 name: Unified Python CI
 
 on:
@@ -41,7 +42,7 @@ on:
         required: false
 
 concurrency:
-  group: unified-python-ci-${{ github.workflow }}-${{ github.ref }}
+  group: unified-python-ci-${{ forgejo.workflow }}-${{ forgejo.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,7 +59,7 @@ jobs:
         id: openspec-changes
         shell: bash
         env:
-          EVENT_PATH: ${{ github.event_path }}
+          EVENT_PATH: ${{ forgejo.event_path }}
         run: |
           python3 - <<'PYCODE'
           import json
@@ -105,7 +106,7 @@ jobs:
         if: steps.openspec-changes.outputs.changed == 'true'
         shell: bash
         env:
-          EVENT_PATH: ${{ github.event_path }}
+          EVENT_PATH: ${{ forgejo.event_path }}
         run: |
           python3 - <<'PYCODE'
           import json
@@ -345,7 +346,7 @@ jobs:
     name: Qualor scan
     needs: ci
     if: ${{ inputs.qualor-enabled }}
-    uses: ./.gitea/workflows/qualor-scan.yml
+    uses: ./.forgejo/workflows/qualor-scan.yml
     with:
       qualor-url: ${{ inputs.qualor-url }}
       qualor-project-key: ${{ inputs.qualor-project-key }}

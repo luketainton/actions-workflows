@@ -17,17 +17,21 @@ EXPRESSION = re.compile(r"\$\{\{(?:'(?:[^']|'')*'|[^'])*?\}\}", re.DOTALL)
 EXPRESSION_TOKEN = re.compile(
     r"'(?:[^']|'')*'|(?<![\w.])(?:github|gitea|forgejo)(?=\s*[.\[])"
 )
+LOCAL_WORKFLOW = re.compile(
+    r"^( {4}uses:\s*\./\.)(?:github|gitea|forgejo)(/workflows/[^\s#]+)", re.MULTILINE
+)
 
 
 def platform_contexts(content: str, platform: str) -> str:
-    """Adapt context roots in expressions without changing string literals."""
+    """Adapt expression contexts and local reusable workflow paths."""
     def rewrite_expression(match: re.Match[str]) -> str:
         return EXPRESSION_TOKEN.sub(
             lambda token: token.group() if token.group().startswith("'") else platform,
             match.group(),
         )
 
-    return EXPRESSION.sub(rewrite_expression, content)
+    content = EXPRESSION.sub(rewrite_expression, content)
+    return LOCAL_WORKFLOW.sub(lambda match: f"{match[1]}{platform}{match[2]}", content)
 
 
 def main() -> None:
