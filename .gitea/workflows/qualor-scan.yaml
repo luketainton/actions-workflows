@@ -101,7 +101,7 @@ jobs:
 
       - name: Scan with Qualor
         if: steps.qualor-checkout.outcome == 'success'
-        uses: docker://qualor/scanner:0.18.1
+        uses: docker://qualor/scanner:0.19.0
         env:
           QUALOR_URL: ${{ inputs.qualor-url }}
           QUALOR_PROJECT_KEY: ${{ inputs.qualor-project-key || gitea.repository }}
