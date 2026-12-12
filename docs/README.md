@@ -13,6 +13,7 @@ access, and credentials must also match the selected workflow.
 | --- | --- | --- |
 | `ci-python-unified` | [Python CI](ci-python-unified.md) | Lint, format, test, coverage, optional audit, image build, OpenSpec validation and Qualor. |
 | `qualor-scan` | [Python CI: standalone Qualor scan](ci-python-unified.md#standalone-qualor-scan) | Run Qualor for any language. |
+| `osv-scanner-pr` | [OSV-Scanner PR scan](osv-scanner.md) | Compare OSV vulnerability scans of a pull request's base and head on Gitea. |
 | `docker-compose-deploy`, `docker-compose-remove` | [Compose deployment and removal](compose-deployment.md) | Deploy or remove a remote Compose stack. |
 | `docker-compose-validate` | [Compose validation](docker-compose-validate.md) | Validate a Compose manifest without starting containers. |
 | `build-push-docker`, `build-push-attest-docker` | [Images and releases](images-and-releases.md) | Build, publish, and optionally attest container images. |
