@@ -20,6 +20,7 @@ def run_python(script, env, cwd):
     step = {
         "resolve.py": "Resolve project paths and commands",
         "references.py": "Prepare 1Password references",
+        "infisical.py": "Validate Infisical configuration",
     }.get(script, "Create Compose environment file")
     block = workflow.split('      - name: "[ON RUNNER] ' + step + '"', 1)[1]
     source = block.split("python3 - <<'PYCODE'\n", 1)[1].split("          PYCODE", 1)[0]
@@ -312,6 +313,36 @@ class DeploymentTests(unittest.TestCase):
         result = run_python("dotenv.py", env, self.cwd)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Move the Compose reference for DC_PASSWORD", result.stderr)
+
+    def test_infisical_auth_validation(self):
+        env = {"AUTH": "oidc", "PROJECT": "project", "ENVIRONMENT": "prod",
+               "IDENTITY": "identity", "CLIENT_ID": "", "CLIENT_SECRET": "",
+               "ONEPASSWORD_ENABLED": "false"}
+        for change, success in (({}, True), ({"IDENTITY": ""}, False),
+                                ({"AUTH": "unknown"}, False),
+                                ({"PROJECT": ""}, False),
+                                ({"ONEPASSWORD_ENABLED": "true"}, False),
+                                ({"AUTH": "universal"}, False),
+                                ({"AUTH": "universal", "CLIENT_ID": "id", "CLIENT_SECRET": "secret"}, True)):
+            with self.subTest(change=change):
+                result = run_python("infisical.py", {**env, **change}, self.cwd)
+                self.assertEqual(result.returncode == 0, success, result.stderr)
+
+    def test_infisical_values_override_caller_values_only_when_enabled(self):
+        env = {"ALLVARS": json.dumps({"DC_PASSWORD": "variable"}),
+               "ALLSECRETS": json.dumps({"DC_PASSWORD": "caller-secret"}),
+               "ONEPASSWORD_ENABLED": "false", "ONEPASSWORD_REFERENCES": "{}",
+               "DC_PASSWORD": 'literal $\\ " value', "DC_EXTRA": "extra",
+               "UNRELATED_SECRET": "not-deployed", "PROJECT_NAME": "test",
+               "PROJECT_FOLDER": "/home/deploy/test", "PROJECT_DATA_FOLDER": ""}
+        for enabled, expected in (("true", env["DC_PASSWORD"]), ("false", "caller-secret")):
+            result = run_python("dotenv.py", {**env, "INFISICAL_ENABLED": enabled}, self.cwd)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            values = {key: json.loads(value).replace("$$", "$") for key, value in
+                      (line.split("=", 1) for line in (self.cwd / ".env").read_text().splitlines())}
+            self.assertEqual(values["DC_PASSWORD"], expected)
+            self.assertEqual(values.get("DC_EXTRA"), "extra" if enabled == "true" else None)
+            self.assertNotIn("UNRELATED_SECRET", values)
 
     def test_image_pull_precedes_optional_approval_and_deployment(self):
         workflow = (ROOT / ".gitea/workflows/docker-compose-deploy.yml").read_text()

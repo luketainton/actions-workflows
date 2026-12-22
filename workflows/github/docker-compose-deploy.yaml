@@ -11,6 +11,38 @@ on:
         description: Name of the inherited secret containing the 1Password service account token
         type: string
         default: ONEPASSWORD_SERVICE_ACCOUNT_TOKEN
+      infisical-enabled:
+        description: Load DC_ secrets from Infisical before generating .env
+        type: boolean
+        default: false
+      infisical-auth:
+        description: Infisical authentication method (oidc or universal)
+        type: string
+        default: oidc
+      infisical-project-slug:
+        description: Infisical project slug containing the Compose secrets
+        type: string
+        default: ''
+      infisical-env-slug:
+        description: Infisical environment slug containing the Compose secrets
+        type: string
+        default: ''
+      infisical-identity-id:
+        description: Infisical machine identity ID required for OIDC authentication
+        type: string
+        default: ''
+      infisical-domain:
+        description: Infisical instance URL
+        type: string
+        default: https://app.infisical.com
+      infisical-secret-path:
+        description: Infisical folder containing the Compose secrets
+        type: string
+        default: /
+      infisical-oidc-audience:
+        description: Optional OIDC token audience configured on the Infisical machine identity
+        type: string
+        default: ''
       dry-run:
         description: Prepare configuration and commands without SSH, SCP, notifications, or stack changes
         type: boolean
@@ -40,9 +72,11 @@ on:
         type: string
         default: ./compose.yaml,./.env
       force-recreate:
+        description: Recreate containers even when their configuration and image have not changed
         type: boolean
         default: false
       remove-orphans:
+        description: Remove containers for services no longer defined in the Compose project
         type: boolean
         default: false
       create-data-directory:
@@ -58,9 +92,11 @@ on:
         type: string
         default: luke
       approval-title:
+        description: Title of the manual deployment approval request
         type: string
         default: Deploying Compose stack
       approval-body:
+        description: Instructions shown in the manual deployment approval request
         type: string
         default: Please approve or deny this deployment.
       build:
@@ -80,6 +116,10 @@ on:
         type: string
         default: ''
     secrets:
+      INFISICAL_CLIENT_ID:
+        required: false
+      INFISICAL_CLIENT_SECRET:
+        required: false
       ONEPASSWORD_SERVICE_ACCOUNT_TOKEN:
         required: false
       DEPLOY_HOST:
@@ -205,6 +245,33 @@ jobs:
       - name: "[ON RUNNER] Check out repository"
         uses: actions/checkout@v7
 
+      - name: "[ON RUNNER] Validate Infisical configuration"
+        if: inputs.infisical-enabled
+        shell: bash
+        env:
+          AUTH: ${{ inputs.infisical-auth }}
+          PROJECT: ${{ inputs.infisical-project-slug }}
+          ENVIRONMENT: ${{ inputs.infisical-env-slug }}
+          IDENTITY: ${{ inputs.infisical-identity-id }}
+          CLIENT_ID: ${{ secrets.INFISICAL_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.INFISICAL_CLIENT_SECRET }}
+          ONEPASSWORD_ENABLED: ${{ inputs.onepassword-enabled }}
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          e = os.environ
+          if e['ONEPASSWORD_ENABLED'] == 'true':
+              raise SystemExit('Infisical and 1Password cannot both be enabled')
+          if e['AUTH'] not in ('oidc', 'universal'):
+              raise SystemExit('infisical-auth must be oidc or universal')
+          if not e['PROJECT'] or not e['ENVIRONMENT']:
+              raise SystemExit('Infisical project and environment slugs are required')
+          if e['AUTH'] == 'oidc' and not e['IDENTITY']:
+              raise SystemExit('Infisical OIDC requires an identity ID')
+          if e['AUTH'] == 'universal' and (not e['CLIENT_ID'] or not e['CLIENT_SECRET']):
+              raise SystemExit('Infisical Universal Auth requires client ID and client secret')
+          PYCODE
+
       - name: "[ON RUNNER] Prepare 1Password references"
         id: onepassword
         if: inputs.onepassword-enabled
@@ -251,11 +318,26 @@ jobs:
         # Gitea evaluates env even when the step's if condition is false.
         env: ${{ fromJSON(steps.onepassword.outputs.references || '{}') }}
 
+      - name: "[ON RUNNER] Load Compose secrets from Infisical"
+        if: inputs.infisical-enabled
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: ${{ inputs.infisical-auth }}
+          project-slug: ${{ inputs.infisical-project-slug }}
+          env-slug: ${{ inputs.infisical-env-slug }}
+          identity-id: ${{ inputs.infisical-identity-id }}
+          client-id: ${{ secrets.INFISICAL_CLIENT_ID }}
+          client-secret: ${{ secrets.INFISICAL_CLIENT_SECRET }}
+          oidc-audience: ${{ inputs.infisical-oidc-audience }}
+          domain: ${{ inputs.infisical-domain }}
+          secret-path: ${{ inputs.infisical-secret-path }}
+
       - name: "[ON RUNNER] Create Compose environment file"
         shell: bash
         env:
           ALLVARS: ${{ toJSON(vars) }}
           ALLSECRETS: ${{ toJSON(secrets) }}
+          INFISICAL_ENABLED: ${{ inputs.infisical-enabled }}
           ONEPASSWORD_ENABLED: ${{ inputs.onepassword-enabled }}
           ONEPASSWORD_REFERENCES: ${{ steps.onepassword.outputs.references || '{}' }}
           PROJECT_NAME: ${{ steps.project.outputs.project_name }}
@@ -269,6 +351,8 @@ jobs:
           values = {}
           for source in ('ALLVARS', 'ALLSECRETS'):
               values.update({key: str(value) for key, value in json.loads(os.environ[source]).items() if key.startswith('DC_')})
+          if os.environ.get('INFISICAL_ENABLED') == 'true':
+              values.update({key: value for key, value in os.environ.items() if key.startswith('DC_')})
           if os.environ.get('ONEPASSWORD_ENABLED') == 'true':
               references = json.loads(os.environ['ONEPASSWORD_REFERENCES'])
               for key, value in values.items():

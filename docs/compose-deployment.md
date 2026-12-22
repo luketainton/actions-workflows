@@ -126,3 +126,44 @@ values remain literal and no 1Password action runs.
 Run `python3 -m unittest discover -s tests -p test_compose_deployment.py` to check
 path resolution, flags, literal environment values, dry-run gates, and removal
 failure handling. The environment round-trip test requires a Compose CLI.
+
+## Optional Infisical secrets
+
+Set `infisical-enabled: true` and choose `infisical-auth: oidc` (the default)
+or `universal`. Supply `infisical-project-slug` and `infisical-env-slug`.
+For OIDC, supply `infisical-identity-id` and grant the calling job
+`id-token: write` and `contents: read`. The runner must actually support OIDC
+and the Infisical identity must trust its issuer, subject and audience; Gitea or
+Forgejo runners without an OIDC token provider need Universal Auth. For Universal
+Auth, pass `INFISICAL_CLIENT_ID` and `INFISICAL_CLIENT_SECRET` as inherited or
+explicitly mapped Actions secrets. Configure the identity's project access in
+Infisical. See [Infisical's setup guide](https://infisical.com/docs/integrations/cicd/githubactions).
+
+```yaml
+jobs:
+  deploy:
+    permissions:
+      contents: read
+      id-token: write
+    uses: repos/actions-workflows/.gitea/workflows/docker-compose-deploy.yml@main
+    with:
+      infisical-enabled: true
+      infisical-auth: oidc
+      infisical-project-slug: my-project
+      infisical-env-slug: prod
+      infisical-identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+      # infisical-domain: https://infisical.example.com
+      # infisical-secret-path: /services/my-app
+      # infisical-oidc-audience: custom-audience
+    secrets: inherit
+```
+
+Use the appropriate reusable workflow path for your platform. The optional
+`infisical-domain` defaults to `https://app.infisical.com`,
+`infisical-secret-path` to `/`, and `infisical-oidc-audience` to the action's
+default. The action fetches secrets into the job environment. Only names starting
+with `DC_` are added to the deployed `.env`; they override same-name caller
+variables and secrets. Use a dedicated Infisical folder containing only trusted
+job environment variable names. Infisical and 1Password cannot both be enabled.
+Retrieval also runs in dry-run mode, and authentication or retrieval errors stop
+before deployment. No live Infisical connection is tested by the unit suite.
