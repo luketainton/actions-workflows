@@ -89,7 +89,7 @@ set `coverage-artifact` to its name, and use `needs` to wait for that job.
 The report defaults to `coverage.xml` at the artifact root; set
 `coverage-file` to a different path within the artifact if needed. Without
 an artifact, the scan runs without a coverage argument. Tag scans record
-dependency versions and do not use coverage.
+dependency versions and do not use coverage. The generated Gitea, Forgejo, and GitHub workflow files all reference the custom scanner hosted on Gitea. GitHub Actions cannot resolve that Gitea-hosted action; its generated copy needs a compatible mirror before it can run.
 
 ## OpenSpec validation
 

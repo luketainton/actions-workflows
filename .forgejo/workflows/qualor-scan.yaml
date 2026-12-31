@@ -43,7 +43,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ forgejo.event.pull_request.head.sha || forgejo.sha }}
-          path: .qualor-scan
 
       - name: Download coverage artifact
         if: ${{ inputs.coverage-artifact != '' }}
@@ -101,38 +100,19 @@ jobs:
 
       - name: Scan with Qualor
         if: steps.qualor-checkout.outcome == 'success'
-        uses: docker://qualor/scanner:0.20.1
-        env:
-          QUALOR_URL: ${{ inputs.qualor-url }}
-          QUALOR_PROJECT_KEY: ${{ inputs.qualor-project-key || forgejo.repository }}
-          SCAN_BRANCH: ${{ forgejo.head_ref || forgejo.ref_name }}
-          SCAN_TAG: ${{ startsWith(forgejo.ref, 'refs/tags/') && forgejo.ref_name || '' }}
-          PR_NUMBER: ${{ forgejo.event.pull_request.number }}
-          PR_TARGET: ${{ forgejo.base_ref }}
-          COVERAGE_ARTIFACT: ${{ inputs.coverage-artifact }}
-          COVERAGE_FILE: ${{ inputs.coverage-file }}
+        uses: https://git.tainton.uk/actions/qualor-scan-action@main
         with:
-          entrypoint: /bin/bash
-          args: |-
-            -euc '
-            : "${QUALOR_TOKEN:?The Qualor project token was not loaded from 1Password.}"
-            if [[ "$QUALOR_TOKEN" == op://* ]]; then
-              echo "Qualor needs a resolved project analysis token." >&2
-              exit 1
-            fi
-            cd "$GITHUB_WORKSPACE/.qualor-scan"
-            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"
-
-            if [[ -n "$SCAN_TAG" ]]; then
-              exec qualor scan --tag "$SCAN_TAG"
-            fi
-
-            scan_args=(--branch "$SCAN_BRANCH")
-            if [[ -n "$COVERAGE_ARTIFACT" ]]; then
-              scan_args+=(--coverage "$GITHUB_WORKSPACE/.qualor-coverage/$COVERAGE_FILE")
-            fi
-            if [[ -n "$PR_NUMBER" ]]; then
-              scan_args+=(--mr "$PR_NUMBER" --mr-target "$PR_TARGET")
-            fi
-            exec qualor scan "${scan_args[@]}"
-            '
+          server-url: ${{ inputs.qualor-url }}
+          token: ${{ env.QUALOR_TOKEN }}
+          project-key: ${{ inputs.qualor-project-key || forgejo.repository }}
+          wait: ${{ !startsWith(forgejo.ref, 'refs/tags/') }}
+          args: >-
+            ${{ startsWith(forgejo.ref, 'refs/tags/')
+                && format('--tag {0}', forgejo.ref_name)
+                || format('--branch {0}', forgejo.head_ref || forgejo.ref_name) }}
+            ${{ forgejo.event.pull_request.number
+                && format('--mr {0} --mr-target {1}', forgejo.event.pull_request.number, forgejo.base_ref)
+                || '' }}
+            ${{ inputs.coverage-artifact != ''
+                && format('--coverage .qualor-coverage/{0}', inputs.coverage-file)
+                || '' }}
