@@ -8,8 +8,8 @@ on:
         description: Qualor server URL reachable from the runner
         type: string
         default: https://qualor.tainton.uk
-      qualor-tag:
-        description: Release tag name to check out and scan (for example, v1.2.3)
+      ref:
+        description: Git ref or commit SHA to check out (for example, refs/tags/v1.2.3 or refs/heads/main)
         type: string
         default: ''
       qualor-project-key:
@@ -38,7 +38,7 @@ jobs:
           ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
            (startsWith(github.ref, 'refs/heads/') ||
             startsWith(github.ref, 'refs/tags/'))) ||
-          inputs.qualor-tag != '' }}
+          inputs.ref != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source for Qualor
@@ -47,7 +47,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.qualor-tag || github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
 
       - name: Download coverage artifact
         if: ${{ inputs.coverage-artifact != '' }}
@@ -110,10 +110,10 @@ jobs:
           server-url: ${{ inputs.qualor-url }}
           token: ${{ env.QUALOR_TOKEN }}
           project-key: ${{ inputs.qualor-project-key || github.repository }}
-          wait: ${{ inputs.qualor-tag == '' && !startsWith(github.ref, 'refs/tags/') }}
+          wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(github.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.qualor-tag != ''
-                && format('--tag {0}', inputs.qualor-tag)
+            ${{ inputs.ref != ''
+                && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
                 || (startsWith(github.ref, 'refs/tags/')
                     && format('--tag {0}', github.ref_name)
                     || format('--branch {0}', github.head_ref || github.ref_name)) }}
