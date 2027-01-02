@@ -112,11 +112,13 @@ jobs:
           project-key: ${{ inputs.qualor-project-key || forgejo.repository }}
           wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(forgejo.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.ref != ''
+            ${{ inputs.ref != '' && startsWith(inputs.ref, 'refs/tags/')
                 && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
-                || (startsWith(forgejo.ref, 'refs/tags/')
-                    && format('--tag {0}', forgejo.ref_name)
-                    || format('--branch {0}', forgejo.head_ref || forgejo.ref_name)) }}
+                || (inputs.ref != '' && startsWith(inputs.ref, 'refs/heads/')
+                    && format('--branch {0}', replace(inputs.ref, 'refs/heads/', ''))
+                    || (inputs.ref == '' && startsWith(forgejo.ref, 'refs/tags/')
+                        && format('--tag {0}', forgejo.ref_name)
+                        || format('--branch {0}', forgejo.head_ref || forgejo.ref_name))) }}
             ${{ forgejo.event.pull_request.number
                 && format('--mr {0} --mr-target {1}', forgejo.event.pull_request.number, forgejo.base_ref)
                 || '' }}
