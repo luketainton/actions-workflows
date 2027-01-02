@@ -38,10 +38,7 @@ jobs:
           ((forgejo.event_name == 'push' || forgejo.event_name == 'workflow_dispatch') &&
            (startsWith(forgejo.ref, 'refs/heads/') ||
             startsWith(forgejo.ref, 'refs/tags/'))) ||
-          (inputs.ref != '' &&
-           forgejo.event_name != 'pull_request_target' &&
-           (forgejo.event_name != 'pull_request' ||
-            forgejo.event.pull_request.head.repo.full_name == forgejo.repository)) }}
+          (forgejo.event_name == 'schedule' && inputs.ref != '') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source for Qualor
