@@ -83,13 +83,13 @@ jobs:
 ```
 
 The same 1Password reference and event restrictions above apply. The optional
-`qualor-url` and `qualor-project-key` inputs override their defaults. Set `ref` to a Git ref or commit SHA to choose the revision checked out by
+`qualor-url` and `qualor-project-key` inputs override their defaults. Set `ref` to a Git ref or full 40- or 64-character commit SHA to choose the revision checked out by
 the workflow. Full and short tag refs use `--tag` and do not wait for the gate;
 full and short branch refs use `--branch`. Commit and pull request refs check
 out that exact revision without adding branch or tag selectors. Explicit refs
 suppress event-derived merge request metadata. If a short ref matches both a
 tag and a branch, use a fully qualified `refs/tags/...` or `refs/heads/...`
-value; the workflow fails on an ambiguous short ref. Git validates ref syntax.
+value; the workflow fails on an ambiguous short ref. Git validates ref syntax. Short commit SHA abbreviations are rejected.
 To include coverage, upload a report as an Actions artifact in an earlier job,
 set `coverage-artifact` to its name, and use `needs` to wait for that job.
 The report defaults to `coverage.xml` at the artifact root; set
