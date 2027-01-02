@@ -8,8 +8,8 @@ on:
         description: Qualor server URL reachable from the runner
         type: string
         default: https://qualor.tainton.uk
-      qualor-tag:
-        description: Release tag name to check out and scan (for example, v1.2.3)
+      ref:
+        description: Git ref or commit SHA to check out (for example, refs/tags/v1.2.3 or refs/heads/main)
         type: string
         default: ''
       qualor-project-key:
@@ -38,7 +38,7 @@ jobs:
           ((gitea.event_name == 'push' || gitea.event_name == 'workflow_dispatch') &&
            (startsWith(gitea.ref, 'refs/heads/') ||
             startsWith(gitea.ref, 'refs/tags/'))) ||
-          inputs.qualor-tag != '' }}
+          inputs.ref != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source for Qualor
@@ -47,7 +47,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.qualor-tag || gitea.event.pull_request.head.sha || gitea.sha }}
+          ref: ${{ inputs.ref || gitea.event.pull_request.head.sha || gitea.sha }}
 
       - name: Download coverage artifact
         if: ${{ inputs.coverage-artifact != '' }}
@@ -110,10 +110,10 @@ jobs:
           server-url: ${{ inputs.qualor-url }}
           token: ${{ env.QUALOR_TOKEN }}
           project-key: ${{ inputs.qualor-project-key || gitea.repository }}
-          wait: ${{ inputs.qualor-tag == '' && !startsWith(gitea.ref, 'refs/tags/') }}
+          wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(gitea.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.qualor-tag != ''
-                && format('--tag {0}', inputs.qualor-tag)
+            ${{ inputs.ref != ''
+                && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
                 || (startsWith(gitea.ref, 'refs/tags/')
                     && format('--tag {0}', gitea.ref_name)
                     || format('--branch {0}', gitea.head_ref || gitea.ref_name)) }}
