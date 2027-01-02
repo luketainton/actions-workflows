@@ -58,6 +58,7 @@ jobs:
 
       - name: Prepare Qualor scan arguments
         id: qualor-scan-arguments
+        shell: bash
         env:
           REQUESTED_REF: ${{ inputs.ref }}
           EVENT_REF: ${{ github.ref }}
@@ -67,46 +68,60 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           requested_ref="${REQUESTED_REF}"
-          if [[ -n "${requested_ref}" && ! "${requested_ref}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
-            echo "ref must use only letters, numbers, dots, underscores, slashes, or hyphens" >&2
-            exit 1
+          if [[ -n "${requested_ref}" ]]; then
+            if [[ "${requested_ref}" =~ ^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$ ]]; then
+              : # A full object ID is a checkout target without branch/tag metadata.
+            elif ! git check-ref-format "${requested_ref}"; then
+              echo "ref is not a valid Git ref or commit SHA" >&2
+              exit 1
+            fi
           fi
 
           args=""
-          target=""
           wait=true
-          if [[ "${requested_ref}" == refs/tags/* ]]; then
-            target="${requested_ref#refs/tags/}"
-            [[ -n "${target}" ]] || { echo "ref must include a tag name" >&2; exit 1; }
+          tag_exists=false
+          branch_exists=false
+          if [[ -n "${requested_ref}" ]]; then
+            if [[ "${requested_ref}" == refs/tags/* ]]; then
+              target="${requested_ref#refs/tags/}"
+              git check-ref-format "refs/tags/${target}" || { echo "ref is not a valid tag ref" >&2; exit 1; }
+              args="--tag ${target}"
+              wait=false
+            elif [[ "${requested_ref}" == refs/heads/* ]]; then
+              target="${requested_ref#refs/heads/}"
+              git check-ref-format "refs/heads/${target}" || { echo "ref is not a valid branch ref" >&2; exit 1; }
+              args="--branch ${target}"
+            else
+              git show-ref --verify --quiet "refs/tags/${requested_ref}" && tag_exists=true
+              git show-ref --verify --quiet "refs/heads/${requested_ref}" && branch_exists=true
+              if [[ "${tag_exists}" == true && "${branch_exists}" == true ]]; then
+                echo "ref matches both a tag and a branch; use refs/tags/... or refs/heads/..." >&2
+                exit 1
+              elif [[ "${tag_exists}" == true ]]; then
+                git check-ref-format "refs/tags/${requested_ref}" || { echo "ref is not a valid tag ref" >&2; exit 1; }
+                args="--tag ${requested_ref}"
+                wait=false
+              elif [[ "${branch_exists}" == true ]]; then
+                git check-ref-format "refs/heads/${requested_ref}" || { echo "ref is not a valid branch ref" >&2; exit 1; }
+                args="--branch ${requested_ref}"
+              fi
+            fi
+          elif [[ "${EVENT_REF}" == refs/tags/* ]]; then
+            target="${EVENT_REF_NAME}"
+            git check-ref-format "refs/tags/${target}" || { echo "event tag is not a valid tag ref" >&2; exit 1; }
             args="--tag ${target}"
             wait=false
-          elif [[ "${requested_ref}" == refs/heads/* ]]; then
-            target="${requested_ref#refs/heads/}"
-            [[ -n "${target}" ]] || { echo "ref must include a branch name" >&2; exit 1; }
-            args="--branch ${target}"
-          elif [[ -n "${requested_ref}" ]] && git show-ref --verify --quiet "refs/tags/${requested_ref}"; then
-            args="--tag ${requested_ref}"
-            wait=false
-          elif [[ -n "${requested_ref}" ]] && git show-ref --verify --quiet "refs/heads/${requested_ref}"; then
-            args="--branch ${requested_ref}"
-          elif [[ -z "${requested_ref}" && "${EVENT_REF}" == refs/tags/* ]]; then
-            args="--tag ${EVENT_REF_NAME}"
-            wait=false
-          elif [[ -z "${requested_ref}" ]]; then
+          else
             target="${HEAD_REF:-${EVENT_REF_NAME}}"
-            [[ -z "${target}" ]] || args="--branch ${target}"
-          fi
-
-          if [[ -n "${args}" && ! "${args}" =~ ^(--tag|--branch)[[:space:]][A-Za-z0-9._/-]+$ ]]; then
-            echo "selected tag or branch contains unsupported characters" >&2
-            exit 1
+            if [[ -n "${target}" ]]; then
+              git check-ref-format "refs/heads/${target}" || { echo "event branch is not a valid branch ref" >&2; exit 1; }
+              args="--branch ${target}"
+            fi
           fi
 
           if [[ -z "${requested_ref}" && -n "${PR_NUMBER}" ]]; then
-            if [[ ! "${BASE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
-              echo "pull request base ref contains unsupported characters" >&2
-              exit 1
-            fi
+            [[ "${PR_NUMBER}" =~ ^[0-9]+$ ]] || { echo "pull request number is invalid" >&2; exit 1; }
+            git check-ref-format "refs/heads/${BASE_REF}" || { echo "pull request base is not a valid branch ref" >&2; exit 1; }
             args="${args} --mr ${PR_NUMBER} --mr-target ${BASE_REF}"
           fi
 
