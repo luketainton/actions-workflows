@@ -83,9 +83,9 @@ jobs:
 ```
 
 The same 1Password reference and event restrictions above apply. The optional
-`qualor-url` and `qualor-project-key` inputs override their defaults. Set
-`qualor-tag` to check out and scan a release tag from a workflow that calls
-this reusable workflow; it uses `--tag` and does not wait for the quality gate.
+`qualor-url` and `qualor-project-key` inputs override their defaults. Set `ref` to any Git ref or commit SHA to choose the revision checked out by
+the workflow. For tag refs such as `refs/tags/v1.2.3`, the workflow uses
+`--tag` and does not wait for the quality gate.
 To include coverage, upload a report as an Actions artifact in an earlier job,
 set `coverage-artifact` to its name, and use `needs` to wait for that job.
 The report defaults to `coverage.xml` at the artifact root; set
