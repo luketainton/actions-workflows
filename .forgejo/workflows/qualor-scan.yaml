@@ -66,47 +66,54 @@ jobs:
           PR_NUMBER: ${{ forgejo.event.pull_request.number }}
           BASE_REF: ${{ forgejo.base_ref }}
         run: |
-          python3 - <<'PYCODE'
-          import os
+          requested_ref="${REQUESTED_REF}"
+          if [[ -n "${requested_ref}" && ! "${requested_ref}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "ref must use only letters, numbers, dots, underscores, slashes, or hyphens" >&2
+            exit 1
+          fi
 
-          requested_ref = os.environ.get("REQUESTED_REF", "")
-          if any(character.isspace() for character in requested_ref):
-              raise SystemExit("ref must not contain whitespace")
+          args=""
+          target=""
+          wait=true
+          if [[ "${requested_ref}" == refs/tags/* ]]; then
+            target="${requested_ref#refs/tags/}"
+            [[ -n "${target}" ]] || { echo "ref must include a tag name" >&2; exit 1; }
+            args="--tag ${target}"
+            wait=false
+          elif [[ "${requested_ref}" == refs/heads/* ]]; then
+            target="${requested_ref#refs/heads/}"
+            [[ -n "${target}" ]] || { echo "ref must include a branch name" >&2; exit 1; }
+            args="--branch ${target}"
+          elif [[ -n "${requested_ref}" ]] && git show-ref --verify --quiet "refs/tags/${requested_ref}"; then
+            args="--tag ${requested_ref}"
+            wait=false
+          elif [[ -n "${requested_ref}" ]] && git show-ref --verify --quiet "refs/heads/${requested_ref}"; then
+            args="--branch ${requested_ref}"
+          elif [[ -z "${requested_ref}" && "${EVENT_REF}" == refs/tags/* ]]; then
+            args="--tag ${EVENT_REF_NAME}"
+            wait=false
+          elif [[ -z "${requested_ref}" ]]; then
+            target="${HEAD_REF:-${EVENT_REF_NAME}}"
+            [[ -z "${target}" ]] || args="--branch ${target}"
+          fi
 
-          args = []
-          tag_scan = False
-          if requested_ref.startswith("refs/tags/"):
-              tag = requested_ref.removeprefix("refs/tags/")
-              if not tag:
-                  raise SystemExit("ref must include a tag name after refs/tags/")
-              args.extend(["--tag", tag])
-              tag_scan = True
-          elif requested_ref.startswith("refs/heads/"):
-              branch = requested_ref.removeprefix("refs/heads/")
-              if not branch:
-                  raise SystemExit("ref must include a branch name after refs/heads/")
-              args.extend(["--branch", branch])
-          elif not requested_ref:
-              event_ref = os.environ.get("EVENT_REF", "")
-              if event_ref.startswith("refs/tags/"):
-                  args.extend(["--tag", os.environ.get("EVENT_REF_NAME", "")])
-                  tag_scan = True
-              else:
-                  branch = os.environ.get("HEAD_REF") or os.environ.get("EVENT_REF_NAME", "")
-                  if branch:
-                      args.extend(["--branch", branch])
+          if [[ -n "${args}" && ! "${args}" =~ ^(--tag|--branch)[[:space:]][A-Za-z0-9._/-]+$ ]]; then
+            echo "selected tag or branch contains unsupported characters" >&2
+            exit 1
+          fi
 
-          if os.environ.get("PR_NUMBER") and not tag_scan:
-              args.extend([
-                  "--mr",
-                  os.environ["PR_NUMBER"],
-                  "--mr-target",
-                  os.environ.get("BASE_REF", ""),
-              ])
+          if [[ -z "${requested_ref}" && -n "${PR_NUMBER}" ]]; then
+            if [[ ! "${BASE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "pull request base ref contains unsupported characters" >&2
+              exit 1
+            fi
+            args="${args} --mr ${PR_NUMBER} --mr-target ${BASE_REF}"
+          fi
 
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              print(f"args={' '.join(args)}", file=output)
-          PYCODE
+          {
+            printf 'args=%s\n' "${args}"
+            printf 'wait=%s\n' "${wait}"
+          } >> "${GITHUB_OUTPUT}"
 
       - name: Select Qualor 1Password reference
         id: qualor-reference
@@ -162,7 +169,7 @@ jobs:
           server-url: ${{ inputs.qualor-url }}
           token: ${{ env.QUALOR_TOKEN }}
           project-key: ${{ inputs.qualor-project-key || forgejo.repository }}
-          wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(forgejo.ref, 'refs/tags/')) }}
+          wait: ${{ steps.qualor-scan-arguments.outputs.wait == 'true' }}
           args: >-
             ${{ steps.qualor-scan-arguments.outputs.args }}
             ${{ inputs.coverage-artifact != ''
