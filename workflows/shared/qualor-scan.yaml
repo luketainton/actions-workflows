@@ -72,6 +72,7 @@ jobs:
           fi
 
           args=""
+          target=""
           wait=true
           if [[ "${requested_ref}" == refs/tags/* ]]; then
             target="${requested_ref#refs/tags/}"
@@ -96,6 +97,10 @@ jobs:
           fi
 
           if [[ -z "${requested_ref}" && -n "${PR_NUMBER}" ]]; then
+            if [[ ! "${BASE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "pull request base ref contains unsupported characters" >&2
+              exit 1
+            fi
             args="${args} --mr ${PR_NUMBER} --mr-target ${BASE_REF}"
           fi
 
