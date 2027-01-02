@@ -96,6 +96,11 @@ jobs:
             [[ -z "${target}" ]] || args="--branch ${target}"
           fi
 
+          if [[ -n "${args}" && ! "${args}" =~ ^(--tag|--branch)[[:space:]][A-Za-z0-9._/-]+$ ]]; then
+            echo "selected tag or branch contains unsupported characters" >&2
+            exit 1
+          fi
+
           if [[ -z "${requested_ref}" && -n "${PR_NUMBER}" ]]; then
             if [[ ! "${BASE_REF}" =~ ^[A-Za-z0-9._/-]+$ ]]; then
               echo "pull request base ref contains unsupported characters" >&2
