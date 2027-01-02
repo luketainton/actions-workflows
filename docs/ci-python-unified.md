@@ -83,8 +83,10 @@ jobs:
 ```
 
 The same 1Password reference and event restrictions above apply. The optional
-`qualor-url` and `qualor-project-key` inputs override their defaults. To
-include coverage, upload a report as an Actions artifact in an earlier job,
+`qualor-url` and `qualor-project-key` inputs override their defaults. Set
+`qualor-tag` to check out and scan a release tag from a workflow that calls
+this reusable workflow; it uses `--tag` and does not wait for the quality gate.
+To include coverage, upload a report as an Actions artifact in an earlier job,
 set `coverage-artifact` to its name, and use `needs` to wait for that job.
 The report defaults to `coverage.xml` at the artifact root; set
 `coverage-file` to a different path within the artifact if needed. Without
