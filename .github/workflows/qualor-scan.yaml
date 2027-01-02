@@ -59,6 +59,58 @@ jobs:
           name: ${{ inputs.coverage-artifact }}
           path: .qualor-coverage
 
+      - name: Prepare Qualor scan arguments
+        id: qualor-scan-arguments
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_REF_NAME: ${{ github.ref_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 - <<'PYCODE'
+          import os
+
+          requested_ref = os.environ.get("REQUESTED_REF", "")
+          if any(character.isspace() for character in requested_ref):
+              raise SystemExit("ref must not contain whitespace")
+
+          args = []
+          tag_scan = False
+          if requested_ref.startswith("refs/tags/"):
+              tag = requested_ref.removeprefix("refs/tags/")
+              if not tag:
+                  raise SystemExit("ref must include a tag name after refs/tags/")
+              args.extend(["--tag", tag])
+              tag_scan = True
+          elif requested_ref.startswith("refs/heads/"):
+              branch = requested_ref.removeprefix("refs/heads/")
+              if not branch:
+                  raise SystemExit("ref must include a branch name after refs/heads/")
+              args.extend(["--branch", branch])
+          elif not requested_ref:
+              event_ref = os.environ.get("EVENT_REF", "")
+              if event_ref.startswith("refs/tags/"):
+                  args.extend(["--tag", os.environ.get("EVENT_REF_NAME", "")])
+                  tag_scan = True
+              else:
+                  branch = os.environ.get("HEAD_REF") or os.environ.get("EVENT_REF_NAME", "")
+                  if branch:
+                      args.extend(["--branch", branch])
+
+          if os.environ.get("PR_NUMBER") and not tag_scan:
+              args.extend([
+                  "--mr",
+                  os.environ["PR_NUMBER"],
+                  "--mr-target",
+                  os.environ.get("BASE_REF", ""),
+              ])
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"args={' '.join(args)}", file=output)
+          PYCODE
+
       - name: Select Qualor 1Password reference
         id: qualor-reference
         if: steps.qualor-checkout.outcome == 'success'
@@ -115,16 +167,7 @@ jobs:
           project-key: ${{ inputs.qualor-project-key || github.repository }}
           wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(github.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.ref != '' && startsWith(inputs.ref, 'refs/tags/')
-                && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
-                || (inputs.ref != '' && startsWith(inputs.ref, 'refs/heads/')
-                    && format('--branch {0}', replace(inputs.ref, 'refs/heads/', ''))
-                    || (inputs.ref == '' && startsWith(github.ref, 'refs/tags/')
-                        && format('--tag {0}', github.ref_name)
-                        || format('--branch {0}', github.head_ref || github.ref_name))) }}
-            ${{ github.event.pull_request.number
-                && format('--mr {0} --mr-target {1}', github.event.pull_request.number, github.base_ref)
-                || '' }}
+            ${{ steps.qualor-scan-arguments.outputs.args }}
             ${{ inputs.coverage-artifact != ''
                 && format('--coverage .qualor-coverage/{0}', inputs.coverage-file)
                 || '' }}
