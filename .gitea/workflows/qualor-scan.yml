@@ -112,11 +112,13 @@ jobs:
           project-key: ${{ inputs.qualor-project-key || gitea.repository }}
           wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(gitea.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.ref != ''
+            ${{ inputs.ref != '' && startsWith(inputs.ref, 'refs/tags/')
                 && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
-                || (startsWith(gitea.ref, 'refs/tags/')
-                    && format('--tag {0}', gitea.ref_name)
-                    || format('--branch {0}', gitea.head_ref || gitea.ref_name)) }}
+                || (inputs.ref != '' && startsWith(inputs.ref, 'refs/heads/')
+                    && format('--branch {0}', replace(inputs.ref, 'refs/heads/', ''))
+                    || (inputs.ref == '' && startsWith(gitea.ref, 'refs/tags/')
+                        && format('--tag {0}', gitea.ref_name)
+                        || format('--branch {0}', gitea.head_ref || gitea.ref_name))) }}
             ${{ gitea.event.pull_request.number
                 && format('--mr {0} --mr-target {1}', gitea.event.pull_request.number, gitea.base_ref)
                 || '' }}
