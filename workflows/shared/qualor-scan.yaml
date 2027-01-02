@@ -111,11 +111,13 @@ jobs:
           project-key: ${{ inputs.qualor-project-key || github.repository }}
           wait: ${{ (inputs.ref != '' && !startsWith(inputs.ref, 'refs/tags/')) || (inputs.ref == '' && !startsWith(github.ref, 'refs/tags/')) }}
           args: >-
-            ${{ inputs.ref != ''
+            ${{ inputs.ref != '' && startsWith(inputs.ref, 'refs/tags/')
                 && format('--tag {0}', replace(inputs.ref, 'refs/tags/', ''))
-                || (startsWith(github.ref, 'refs/tags/')
-                    && format('--tag {0}', github.ref_name)
-                    || format('--branch {0}', github.head_ref || github.ref_name)) }}
+                || (inputs.ref != '' && startsWith(inputs.ref, 'refs/heads/')
+                    && format('--branch {0}', replace(inputs.ref, 'refs/heads/', ''))
+                    || (inputs.ref == '' && startsWith(github.ref, 'refs/tags/')
+                        && format('--tag {0}', github.ref_name)
+                        || format('--branch {0}', github.head_ref || github.ref_name))) }}
             ${{ github.event.pull_request.number
                 && format('--mr {0} --mr-target {1}', github.event.pull_request.number, github.base_ref)
                 || '' }}
