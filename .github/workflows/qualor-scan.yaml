@@ -109,7 +109,7 @@ jobs:
               elif [[ "${branch_exists}" == true ]]; then
                 git check-ref-format "refs/heads/${requested_ref}" || { echo "ref is not a valid branch ref" >&2; exit 1; }
                 args="--branch ${requested_ref}"
-              elif [[ "${requested_ref}" =~ ^[0-9a-fA-F]{7,39}$ ]] && git cat-file -e "${requested_ref}^{commit}" 2>/dev/null; then
+              elif [[ "${requested_ref}" =~ ^[0-9a-fA-F]{4,39}$ ]] && git cat-file -e "${requested_ref}^{commit}" 2>/dev/null; then
                 echo "use a full 40- or 64-character object ID, not an abbreviated commit SHA" >&2
                 exit 1
               fi
@@ -140,7 +140,7 @@ jobs:
 
       - name: Select Qualor 1Password reference
         id: qualor-reference
-        if: steps.qualor-checkout.outcome == 'success'
+        if: ${{ success() && steps.qualor-checkout.outcome == 'success' && steps.qualor-scan-arguments.outcome == 'success' }}
         env:
           REFERENCES: ${{ vars.GLOBAL_ONEPASSWORD_REFERENCES }}
         run: |
@@ -186,7 +186,7 @@ jobs:
           QUALOR_TOKEN: ${{ steps.qualor-reference.outputs.reference }}
 
       - name: Scan with Qualor
-        if: steps.qualor-checkout.outcome == 'success'
+        if: ${{ success() && steps.qualor-checkout.outcome == 'success' && steps.qualor-scan-arguments.outcome == 'success' && steps.qualor-reference.outcome == 'success' }}
         uses: https://git.tainton.uk/actions/qualor-scan-action@main
         with:
           server-url: ${{ inputs.qualor-url }}

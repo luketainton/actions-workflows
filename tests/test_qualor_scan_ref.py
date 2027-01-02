@@ -96,10 +96,12 @@ class QualorRefTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(values, {"args": "", "wait": "true"})
 
-    def test_abbreviated_object_id_is_rejected(self):
-        result, _ = self.run_builder(ref=self.sha[:8])
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("use a full 40- or 64-character object ID", result.stderr)
+    def test_abbreviated_object_ids_are_rejected(self):
+        for length in (4, 6, 8):
+            with self.subTest(length=length):
+                result, _ = self.run_builder(ref=self.sha[:length])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("use a full 40- or 64-character object ID", result.stderr)
 
     def test_default_tag_and_pull_request_metadata(self):
         result, values = self.run_builder(
@@ -140,6 +142,30 @@ class QualorRefTests(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch'", condition)
         self.assertIn("github.event_name == 'schedule' && inputs.ref != ''", condition)
         self.assertNotIn("workflow_run", condition)
+
+    def test_scan_steps_fail_closed_when_argument_preparation_fails(self):
+        paths = [
+            ROOT / 'workflows/shared/qualor-scan.yaml',
+            ROOT / 'workflows/gitea/qualor-scan.yaml',
+            ROOT / 'workflows/github/qualor-scan.yaml',
+            *[ROOT / f'.{platform}/workflows/qualor-scan.{extension}'
+              for platform in ('gitea', 'forgejo', 'github')
+              for extension in ('yaml', 'yml')],
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                workflow = path.read_text()
+                self.assertIn(
+                    "if: ${{ success() && steps.qualor-checkout.outcome == 'success' "
+                    "&& steps.qualor-scan-arguments.outcome == 'success' }}",
+                    workflow,
+                )
+                self.assertIn(
+                    "if: ${{ success() && steps.qualor-checkout.outcome == 'success' "
+                    "&& steps.qualor-scan-arguments.outcome == 'success' "
+                    "&& steps.qualor-reference.outcome == 'success' }}",
+                    workflow,
+                )
 
     def test_explicit_ref_suppresses_event_pull_request_metadata(self):
         result, values = self.run_builder(
