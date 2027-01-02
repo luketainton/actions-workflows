@@ -38,10 +38,7 @@ jobs:
           ((gitea.event_name == 'push' || gitea.event_name == 'workflow_dispatch') &&
            (startsWith(gitea.ref, 'refs/heads/') ||
             startsWith(gitea.ref, 'refs/tags/'))) ||
-          (inputs.ref != '' &&
-           gitea.event_name != 'pull_request_target' &&
-           (gitea.event_name != 'pull_request' ||
-            gitea.event.pull_request.head.repo.full_name == gitea.repository)) }}
+          (gitea.event_name == 'schedule' && inputs.ref != '') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source for Qualor
